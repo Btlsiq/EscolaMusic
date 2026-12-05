@@ -100,41 +100,41 @@
         users: [
           { id: 'u_admin', name: 'Administrador Cassimiro', accessCode: 'ADMIN', password: 'admin123', role: 'admin' },
           { id: 'u_super', name: 'BertoliniTools', accessCode: 'BERTOLINITOOLS', password: 'btl2026', role: 'superadmin' },
-          { id: 'u_prof_1', name: 'Prof. Cassimiro', accessCode: 'PROF-01', password: '1234', role: 'teacher', teacherName: 'Prof. Cassimiro' },
-          { id: 'u_prof_2', name: 'Profa. Camila Costa', accessCode: 'PROF-02', password: '1234', role: 'teacher', teacherName: 'Profa. Camila Costa' },
-          { id: 'u_stu_1', name: 'Lucas Ferreira', accessCode: 'AC-1001', password: '1234', role: 'student', studentId: 'stu_1' },
-          { id: 'u_stu_2', name: 'Mariana Souza', accessCode: 'AC-1002', password: '1234', role: 'student', studentId: 'stu_2' },
-          { id: 'u_stu_3', name: 'Pedro Henrique', accessCode: 'AC-1003', password: '1234', role: 'student', studentId: 'stu_3' },
-          { id: 'u_stu_4', name: 'Beatriz Almeida', accessCode: 'AC-1004', password: '1234', role: 'student', studentId: 'stu_4' },
-          { id: 'u_stu_5', name: 'Gabriel Santos', accessCode: 'AC-1005', password: '1234', role: 'student', studentId: 'stu_5' }
+          { id: 'u_prof_1', name: 'Prof. Cassimiro', accessCode: 'CASSIMIRO', password: '1234', role: 'teacher', teacherName: 'Prof. Cassimiro' },
+          { id: 'u_prof_2', name: 'Profa. Camila Costa', accessCode: 'CAMILACOS', password: '1234', role: 'teacher', teacherName: 'Profa. Camila Costa' },
+          { id: 'u_stu_1', name: 'Lucas Ferreira', accessCode: 'LUCASFER', password: '1234', role: 'student', studentId: 'stu_1' },
+          { id: 'u_stu_2', name: 'Mariana Souza', accessCode: 'MARIANASOU', password: '1234', role: 'student', studentId: 'stu_2' },
+          { id: 'u_stu_3', name: 'Pedro Henrique', accessCode: 'PEDROHEN', password: '1234', role: 'student', studentId: 'stu_3' },
+          { id: 'u_stu_4', name: 'Beatriz Almeida', accessCode: 'BEATRIZALM', password: '1234', role: 'student', studentId: 'stu_4' },
+          { id: 'u_stu_5', name: 'Gabriel Santos', accessCode: 'GABRIELSAN', password: '1234', role: 'student', studentId: 'stu_5' }
         ],
         students: [
           {
-            id: 'stu_1', name: 'Lucas Ferreira', accessCode: 'AC-1001', phone: '(43) 99812-3401',
+            id: 'stu_1', name: 'Lucas Ferreira', accessCode: 'LUCASFER', phone: '(43) 99812-3401',
             instrument: 'Violão', teacher: 'Prof. Cassimiro', monthlyFee: 280, dueDay: 10,
             daysPerWeek: 2, classesPerMonth: 8, weekdays: [1, 3], classTime: '15:00', room: 'Sala 01',
             status: 'Ativo', enrolledAt: '2026-08-10'
           },
           {
-            id: 'stu_2', name: 'Mariana Souza', accessCode: 'AC-1002', phone: '(43) 99124-8890',
+            id: 'stu_2', name: 'Mariana Souza', accessCode: 'MARIANASOU', phone: '(43) 99124-8890',
             instrument: 'Piano / Teclado', teacher: 'Profa. Camila Costa', monthlyFee: 320, dueDay: 5,
             daysPerWeek: 1, classesPerMonth: 4, weekdays: [2], classTime: '18:30', room: 'Sala 03 (Piano)',
             status: 'Ativo', enrolledAt: '2026-06-01'
           },
           {
-            id: 'stu_3', name: 'Pedro Henrique', accessCode: 'AC-1003', phone: '(43) 99945-1122',
+            id: 'stu_3', name: 'Pedro Henrique', accessCode: 'PEDROHEN', phone: '(43) 99945-1122',
             instrument: 'Bateria', teacher: 'Prof. Bruno Oliveira', monthlyFee: 260, dueDay: 3,
             daysPerWeek: 1, classesPerMonth: 4, weekdays: [4], classTime: '17:00', room: 'Sala 04 (Acústica)',
             status: 'Ativo', enrolledAt: '2026-09-15'
           },
           {
-            id: 'stu_4', name: 'Beatriz Almeida', accessCode: 'AC-1004', phone: '(43) 99771-5503',
+            id: 'stu_4', name: 'Beatriz Almeida', accessCode: 'BEATRIZALM', phone: '(43) 99771-5503',
             instrument: 'Canto', teacher: 'Profa. Camila Costa', monthlyFee: 350, dueDay: 15,
             daysPerWeek: 2, classesPerMonth: 8, weekdays: [1, 5], classTime: '19:00', room: 'Sala 02',
             status: 'Ativo', enrolledAt: '2026-07-20'
           },
           {
-            id: 'stu_5', name: 'Gabriel Santos', accessCode: 'AC-1005', phone: '(43) 99603-7741',
+            id: 'stu_5', name: 'Gabriel Santos', accessCode: 'GABRIELSAN', phone: '(43) 99603-7741',
             instrument: 'Guitarra', teacher: 'Prof. Cassimiro', monthlyFee: 280, dueDay: 10,
             daysPerWeek: 1, classesPerMonth: 4, weekdays: [6], classTime: '14:00', room: 'Sala 01',
             status: 'Ativo', enrolledAt: '2026-10-05'
@@ -404,7 +404,22 @@
     // =========================================================================
     // HELPERS
     // =========================================================================
-    function generateNextAccessCode(prefix = 'AC-') {
+    function suggestLoginFromName(name) {
+      const clean = (name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9\s]/g, '').trim().toUpperCase();
+      if (!clean) return '';
+      const parts = clean.split(/\s+/);
+      if (parts.length === 1) return parts[0].slice(0, 12);
+      return (parts[0] + parts[parts.length - 1].slice(0, 3)).slice(0, 14);
+    }
+
+    function onNameInputSuggestLogin(nameVal, targetId) {
+      const el = document.getElementById(targetId);
+      if (el && !el.dataset.manual) {
+        el.value = suggestLoginFromName(nameVal);
+      }
+    }
+
+    function generateNextAccessCode(prefix = 'USER') {
       const nums = state.users
         .filter(u => (u.accessCode || '').startsWith(prefix))
         .map(u => parseInt((u.accessCode || '').replace(/\D/g, ''), 10))
@@ -533,7 +548,7 @@
       const stu = state.students.find(s => s.id === studentId);
       const usr = state.users.find(u => u.studentId === studentId);
       if (!stu || !usr) return;
-      const msg = `Olá, ${stu.name.split(' ')[0]}! Seu acesso ao portal da ${state.settings.schoolName} está pronto:\nCódigo: ${usr.accessCode}\nPIN/Senha: ${usr.password}`;
+      const msg = `Olá, ${stu.name.split(' ')[0]}! Seu acesso ao portal da ${state.settings.schoolName} está pronto:\nLogin: ${usr.accessCode}\nSenha: ${usr.password}`;
       copyText(msg, 'Convite com código e senha copiado!');
     }
 
@@ -546,7 +561,7 @@
       const password = document.getElementById('login-password').value;
       const user = state.users.find(u => u.accessCode.toUpperCase() === code && u.password === password);
       if (!user) {
-        showToast('Código de acesso ou senha incorretos.', 'error');
+        showToast('Usuário ou senha incorretos.', 'error');
         return;
       }
       currentUser = user;
@@ -578,7 +593,8 @@
       const instrument = document.getElementById('signup-instrument').value;
       const password = document.getElementById('signup-password').value;
 
-      const accessCode = generateNextAccessCode('AC-');
+      let accessCode = suggestLoginFromName(name) || generateNextAccessCode('ALUNO');
+      if (state.users.some(u => u.accessCode.toUpperCase() === accessCode)) accessCode += Math.floor(10 + Math.random() * 89);
       const stuId = 'stu_' + Date.now();
       const userId = 'u_' + Date.now();
       const newStudent = {
@@ -602,7 +618,7 @@
 
       currentUser = newUser;
       activeTab = 'home';
-      showToast(`Conta criada! Seu código de acesso é ${accessCode}`, 'info');
+      showToast(`Conta criada! Seu login é ${accessCode}`, 'info');
       render();
     }
 
@@ -633,7 +649,7 @@
     function renderAuthScreen() {
       const canSignup = state.settings.allowPublicSignup;
       const adminUser = state.users.find(u => u.role === 'admin') || { accessCode: 'ADMIN', password: 'admin123' };
-      const profUser = state.users.find(u => u.role === 'teacher') || { accessCode: 'PROF-01', password: '1234' };
+      const profUser = state.users.find(u => u.role === 'teacher') || { accessCode: 'CASSIMIRO', password: '1234' };
 
       return `
         <div class="min-h-screen flex flex-col lg:flex-row bg-zinc-950">
@@ -649,7 +665,7 @@
               </div>
               <h1 class="text-3xl lg:text-4xl font-bold leading-tight mb-4 text-white">Portal da Escola de Música</h1>
               <p class="text-zinc-300 text-sm lg:text-base leading-relaxed max-w-md">
-                ${state.settings.schoolSubtitle}. Acesse com seu <strong class="text-brand-400">código exclusivo</strong> para acompanhar mensalidades, aulas, avisos e agenda.
+                ${state.settings.schoolSubtitle}. Acesse com seu <strong class="text-brand-400">login e senha</strong> para acompanhar mensalidades, aulas, avisos e agenda.
               </p>
               <button onclick="openInstallGuideModal()" class="mt-5 inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-brand-500/40 text-xs font-semibold text-brand-300 transition">
                 <i data-lucide="smartphone" class="w-4 h-4"></i>
@@ -668,12 +684,12 @@
                 <button onclick="quickLogin('${profUser.accessCode}', '${profUser.password}')" class="text-left p-2.5 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-700 transition">
                   <span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-500 text-white font-semibold">Professor</span>
                   <p class="text-xs font-mono text-zinc-200 mt-1">${profUser.accessCode}</p>
-                  <p class="text-[11px] text-zinc-400">PIN: ${profUser.password}</p>
+                  <p class="text-[11px] text-zinc-400">Senha: ${profUser.password}</p>
                 </button>
-                <button onclick="quickLogin('AC-1001', '1234')" class="text-left p-2.5 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-700 transition">
+                <button onclick="quickLogin('LUCASFER', '1234')" class="text-left p-2.5 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-700 transition">
                   <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500 text-white font-semibold">Aluno</span>
-                  <p class="text-xs font-mono text-zinc-200 mt-1">AC-1001</p>
-                  <p class="text-[11px] text-zinc-400">PIN: 1234</p>
+                  <p class="text-xs font-mono text-zinc-200 mt-1">LUCASFER</p>
+                  <p class="text-[11px] text-zinc-400">Senha: 1234</p>
                 </button>
               </div>
             </div>
@@ -684,7 +700,7 @@
               ${canSignup ? `
                 <div class="flex p-1 bg-zinc-100 rounded-xl mb-6">
                   <button onclick="loginMode='login'; render()" class="flex-1 py-2 text-sm font-semibold rounded-lg transition ${loginMode === 'login' ? 'bg-zinc-950 text-brand-400 shadow-sm' : 'text-zinc-500 hover:text-zinc-800'}">
-                    Entrar com Código
+                    Entrar
                   </button>
                   <button onclick="loginMode='signup'; render()" class="flex-1 py-2 text-sm font-semibold rounded-lg transition ${loginMode === 'signup' ? 'bg-zinc-950 text-brand-400 shadow-sm' : 'text-zinc-500 hover:text-zinc-800'}">
                     Criar Conta
@@ -693,7 +709,7 @@
               ` : `
                 <div class="mb-6">
                   <span class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-zinc-100 text-zinc-700 mb-3">
-                    <i data-lucide="lock" class="w-3.5 h-3.5"></i> Acesso Restrito (Código fornecido pela escola)
+                    <i data-lucide="lock" class="w-3.5 h-3.5"></i> Acesso Restrito (Login fornecido pela escola)
                   </span>
                 </div>
               `}
@@ -701,14 +717,14 @@
               ${loginMode === 'login' || !canSignup ? `
                 <div>
                   <h2 class="text-2xl font-bold text-zinc-900 mb-1">Acesse sua conta</h2>
-                  <p class="text-sm text-zinc-500 mb-6">Digite seu código (ex: <span class="font-mono text-zinc-800">AC-1001</span>, <span class="font-mono text-zinc-800">PROF-01</span> ou <span class="font-mono text-zinc-800">${adminUser.accessCode}</span>) e senha.</p>
+                  <p class="text-sm text-zinc-500 mb-6">Digite seu login (ex: <span class="font-mono text-zinc-800">RAFAELARIB</span>) e sua senha.</p>
                   <form onsubmit="handleLogin(event)" class="space-y-4">
                     <div>
-                      <label class="block text-sm font-medium text-zinc-700 mb-1">Código de Acesso</label>
-                      <input id="login-code" type="text" required placeholder="Ex: AC-1001" value="${adminUser.accessCode}" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-300 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm font-mono uppercase" />
+                      <label class="block text-sm font-medium text-zinc-700 mb-1">Usuário / Login</label>
+                      <input id="login-code" type="text" required placeholder="Ex: RAFAELARIB" value="${adminUser.accessCode}" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-300 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm font-mono uppercase" />
                     </div>
                     <div>
-                      <label class="block text-sm font-medium text-zinc-700 mb-1">Senha / PIN</label>
+                      <label class="block text-sm font-medium text-zinc-700 mb-1">Senha</label>
                       <input id="login-password" type="password" required placeholder="••••••••" value="${adminUser.password}" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-300 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm" />
                     </div>
                     <button type="submit" class="w-full py-2.5 px-4 bg-zinc-950 hover:bg-zinc-800 text-brand-400 font-semibold rounded-xl shadow-sm transition flex items-center justify-center gap-2 text-sm border border-brand-500/40">
@@ -720,7 +736,7 @@
               ` : `
                 <div>
                   <h2 class="text-2xl font-bold text-zinc-900 mb-1">Cadastro de Aluno</h2>
-                  <p class="text-sm text-zinc-500 mb-6">Ao finalizar, o sistema gera automaticamente o seu código de acesso.</p>
+                  <p class="text-sm text-zinc-500 mb-6">Ao finalizar, o sistema cria seu login com base no seu nome.</p>
                   <form onsubmit="handleSignup(event)" class="space-y-3.5">
                     <div>
                       <label class="block text-xs font-medium text-zinc-700 mb-1">Nome completo</label>
@@ -741,7 +757,7 @@
                       <input id="signup-password" type="password" required minlength="4" placeholder="Mínimo 4 caracteres" class="w-full px-3.5 py-2 rounded-xl border border-zinc-300 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm" />
                     </div>
                     <button type="submit" class="w-full py-2.5 px-4 bg-zinc-950 hover:bg-zinc-800 text-brand-400 font-semibold rounded-xl shadow-sm transition text-sm border border-brand-500/40">
-                      Gerar Código e Entrar
+                      Criar Conta e Entrar
                     </button>
                   </form>
                 </div>
@@ -763,7 +779,7 @@
     function renderAdminLayout() {
       const navItems = [
         { id: 'dashboard', label: 'Visão Geral', icon: 'layout-dashboard' },
-        { id: 'students', label: 'Alunos e Códigos', icon: 'users' },
+        { id: 'students', label: 'Alunos e Logins', icon: 'users' },
         { id: 'teachers', label: 'Professores', icon: 'graduation-cap' },
         { id: 'schedule', label: 'Agenda e Aulas', icon: 'calendar-days' },
         { id: 'finance', label: 'Financeiro', icon: 'wallet' },
@@ -815,8 +831,11 @@
           <div class="flex-1 lg:pl-64 flex flex-col min-w-0">
             <header class="lg:hidden bg-zinc-950 text-white px-4 py-3 flex items-center justify-between sticky top-0 z-20 border-b border-zinc-800">
               <div class="flex items-center gap-2.5">
+                <button onclick="mobileMenuOpen=true; render()" class="p-2 rounded-lg bg-zinc-900 text-brand-400 border border-zinc-800" title="Abrir Menu">
+                  <i data-lucide="menu" class="w-5 h-5"></i>
+                </button>
                 <img src="${SCHOOL_LOGO}" alt="Logo" class="w-8 h-8 rounded-full object-cover border border-brand-500" />
-                <span class="font-bold text-sm">${state.settings.schoolName}</span>
+                <span class="font-bold text-sm truncate">${state.settings.schoolName}</span>
               </div>
               <div class="flex items-center gap-2">
                 <button onclick="openInstallGuideModal()" class="p-2 rounded-lg bg-zinc-900 text-brand-400" title="Instalar App">
@@ -825,20 +844,40 @@
                 <button onclick="logout()" class="p-2 rounded-lg bg-zinc-900 text-zinc-200" title="Sair">
                   <i data-lucide="log-out" class="w-4 h-4"></i>
                 </button>
-                <button onclick="mobileMenuOpen=!mobileMenuOpen; render()" class="p-2 rounded-lg bg-zinc-900 text-brand-400">
-                  <i data-lucide="menu" class="w-4 h-4"></i>
-                </button>
               </div>
             </header>
 
             ${mobileMenuOpen ? `
-              <div class="lg:hidden bg-zinc-950 text-zinc-200 px-3 pb-3 space-y-1 border-b border-zinc-800">
-                ${navItems.map(item => `
-                  <button onclick="activeTab='${item.id}'; mobileMenuOpen=false; render()" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium ${activeTab === item.id ? 'bg-brand-500 text-black font-semibold' : 'hover:bg-zinc-900'}">
-                    <i data-lucide="${item.icon}" class="w-4 h-4"></i>
-                    <span>${item.label}</span>
-                  </button>
-                `).join('')}
+              <div class="lg:hidden fixed inset-0 z-50 flex">
+                <div onclick="mobileMenuOpen=false; render()" class="fixed inset-0 bg-black/70 backdrop-blur-xs"></div>
+                <aside class="relative w-72 max-w-[82vw] bg-zinc-950 text-zinc-200 h-full flex flex-col border-r border-zinc-800 shadow-2xl z-10 fade-in">
+                  <div class="p-4 flex items-center justify-between border-b border-zinc-800">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <img src="${SCHOOL_LOGO}" alt="Logo" class="w-9 h-9 rounded-full object-cover border border-brand-500 shrink-0" />
+                      <div class="min-w-0">
+                        <p class="text-sm font-bold text-white truncate">${state.settings.schoolName}</p>
+                        <p class="text-[11px] text-brand-400">Menu Principal</p>
+                      </div>
+                    </div>
+                    <button onclick="mobileMenuOpen=false; render()" class="p-1.5 rounded-lg text-zinc-400 hover:bg-zinc-900"><i data-lucide="x" class="w-5 h-5"></i></button>
+                  </div>
+                  <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
+                    ${navItems.map(item => `
+                      <button onclick="activeTab='${item.id}'; mobileMenuOpen=false; render()" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition ${activeTab === item.id ? 'bg-brand-500 text-black font-semibold' : 'text-zinc-300 hover:bg-zinc-900'}">
+                        <i data-lucide="${item.icon}" class="w-4 h-4"></i>
+                        <span>${item.label}</span>
+                      </button>
+                    `).join('')}
+                  </nav>
+                  <div class="p-4 border-t border-zinc-800 space-y-2">
+                    <button onclick="mobileMenuOpen=false; openInstallGuideModal()" class="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-lg bg-zinc-900 border border-brand-500/30 text-xs font-medium text-brand-300">
+                      <i data-lucide="smartphone" class="w-3.5 h-3.5"></i><span>Instalar App</span>
+                    </button>
+                    <button onclick="logout()" class="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-lg bg-zinc-900 border border-zinc-700 text-xs font-medium text-zinc-200">
+                      <i data-lucide="log-out" class="w-3.5 h-3.5"></i><span>Sair (${currentUser.accessCode})</span>
+                    </button>
+                  </div>
+                </aside>
               </div>
             ` : ''}
 
@@ -1008,7 +1047,7 @@
         <div class="space-y-6 fade-in">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-              <h1 class="text-2xl font-bold text-zinc-900">Alunos e Códigos de Acesso</h1>
+              <h1 class="text-2xl font-bold text-zinc-900">Alunos e Logins</h1>
               <p class="text-sm text-zinc-500">Cadastre, edite ou remova alunos, defina dias da semana e gere aulas automaticamente.</p>
             </div>
             <button onclick="openStudentModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 text-brand-400 text-sm font-semibold shadow-sm border border-brand-500/30 transition">
@@ -1020,7 +1059,7 @@
           <div class="bg-white p-4 rounded-2xl border border-zinc-200 shadow-sm flex flex-col sm:flex-row gap-3">
             <div class="relative flex-1">
               <i data-lucide="search" class="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-              <input type="text" value="${studentSearch}" oninput="studentSearch=this.value; renderStudentsTableOnly()" placeholder="Buscar por nome, instrumento ou código..." class="w-full pl-10 pr-4 py-2 rounded-xl border border-zinc-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm" />
+              <input type="text" value="${studentSearch}" oninput="studentSearch=this.value; renderStudentsTableOnly()" placeholder="Buscar por nome, instrumento ou login..." class="w-full pl-10 pr-4 py-2 rounded-xl border border-zinc-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm" />
             </div>
             <select onchange="studentStatusFilter=this.value; render()" class="px-3.5 py-2 rounded-xl border border-zinc-200 text-sm bg-white">
               <option value="Todos" ${studentStatusFilter === 'Todos' ? 'selected' : ''}>Todos os Status</option>
@@ -1034,7 +1073,7 @@
               <table class="w-full text-left border-collapse">
                 <thead>
                   <tr class="bg-zinc-50 border-b border-zinc-200 text-xs font-semibold uppercase tracking-wider text-zinc-500">
-                    <th class="py-3.5 px-4">Aluno / Código</th>
+                    <th class="py-3.5 px-4">Aluno / Login</th>
                     <th class="py-3.5 px-4">Curso e Professor</th>
                     <th class="py-3.5 px-4">Dias e Carga</th>
                     <th class="py-3.5 px-4">Mensalidade</th>
@@ -1067,7 +1106,7 @@
               <div class="text-xs text-zinc-500">${s.phone}</div>
               ${userAcc ? `
                 <div class="mt-1 inline-flex items-center gap-1.5 text-[11px] text-brand-800 bg-brand-50 border border-brand-200 px-2 py-0.5 rounded-md font-mono font-semibold">
-                  <span>${userAcc.accessCode}</span><span class="text-brand-300">|</span><span class="font-sans font-medium">PIN: ${userAcc.password}</span>
+                  <span>${userAcc.accessCode}</span><span class="text-brand-300">|</span><span class="font-sans font-medium">Senha: ${userAcc.password}</span>
                 </div>
               ` : ''}
             </td>
@@ -1123,7 +1162,7 @@
       const stu = studentId ? state.students.find(s => s.id === studentId) : null;
       const userAcc = stu ? state.users.find(u => u.studentId === stu.id) : null;
       const selectedDays = stu ? (stu.weekdays || []) : [1];
-      const defaultCode = stu ? stu.accessCode : generateNextAccessCode('AC-');
+      const defaultCode = stu ? stu.accessCode : '';
       const instrumentsList = Array.from(new Set([...state.settings.instruments, ...(stu ? [stu.instrument] : [])]));
       const teachersList = Array.from(new Set([...state.settings.teachers, ...(stu ? [stu.teacher] : [])]));
       const roomsList = Array.from(new Set([...state.settings.rooms, ...(stu && stu.room ? [stu.room] : [])]));
@@ -1132,7 +1171,7 @@
         <div class="p-6">
           <div class="flex items-center justify-between pb-4 border-b border-zinc-100 mb-5">
             <div>
-              <h3 class="text-lg font-bold text-zinc-900">${stu ? 'Editar Aluno e Código' : 'Cadastrar Novo Aluno'}</h3>
+              <h3 class="text-lg font-bold text-zinc-900">${stu ? 'Editar Aluno e Login' : 'Cadastrar Novo Aluno'}</h3>
               <p class="text-xs text-zinc-500">Ao salvar, o sistema gera automaticamente as aulas do mês nos dias selecionados.</p>
             </div>
             <button onclick="closeModal()" class="p-1.5 rounded-lg text-zinc-400 hover:bg-zinc-100"><i data-lucide="x" class="w-5 h-5"></i></button>
@@ -1141,7 +1180,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label class="block text-xs font-semibold text-zinc-700 mb-1">Nome Completo *</label>
-                <input id="f-name" type="text" required value="${stu ? stu.name : ''}" placeholder="Ex: Ana Clara Ribeiro" class="w-full px-3 py-2 rounded-xl border border-zinc-300 text-sm" />
+                <input id="f-name" type="text" required value="${stu ? stu.name : ''}" oninput="onNameInputSuggestLogin(this.value, 'f-code')" placeholder="Ex: Rafaela Ribeiro" class="w-full px-3 py-2 rounded-xl border border-zinc-300 text-sm" />
               </div>
               <div>
                 <label class="block text-xs font-semibold text-zinc-700 mb-1">Telefone / WhatsApp</label>
@@ -1151,15 +1190,15 @@
 
             <div class="p-4 rounded-xl bg-brand-50/70 border border-brand-200 space-y-3">
               <p class="text-xs font-bold text-zinc-900 uppercase tracking-wider flex items-center gap-1.5">
-                <i data-lucide="key-round" class="w-3.5 h-3.5 text-brand-700"></i> Acesso Individual por Código
+                <i data-lucide="key-round" class="w-3.5 h-3.5 text-brand-700"></i> Login e Senha do Aluno
               </p>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label class="block text-xs font-medium text-zinc-700 mb-1">Código do Aluno *</label>
-                  <input id="f-code" type="text" required value="${defaultCode}" class="w-full px-3 py-2 rounded-xl border border-zinc-300 bg-white text-sm font-mono uppercase" />
+                  <label class="block text-xs font-medium text-zinc-700 mb-1">Login (Usuário) *</label>
+                  <input id="f-code" type="text" required value="${defaultCode}" oninput="this.dataset.manual=1" placeholder="Ex: RAFAELARIB" class="w-full px-3 py-2 rounded-xl border border-zinc-300 bg-white text-sm font-mono uppercase" />
                 </div>
                 <div>
-                  <label class="block text-xs font-medium text-zinc-700 mb-1">PIN / Senha *</label>
+                  <label class="block text-xs font-medium text-zinc-700 mb-1">Senha *</label>
                   <input id="f-password" type="text" required minlength="4" value="${userAcc ? userAcc.password : '1234'}" class="w-full px-3 py-2 rounded-xl border border-zinc-300 bg-white text-sm" />
                 </div>
               </div>
@@ -1262,7 +1301,7 @@
 
       const codeConflict = state.users.find(u => u.accessCode.toUpperCase() === accessCode && u.studentId !== studentId);
       if (codeConflict) {
-        showToast('Este código de acesso já está em uso.', 'error');
+        showToast('Este login já está em uso por outro usuário.', 'error');
         return;
       }
 
@@ -1298,7 +1337,7 @@
           paidAt: null, method: null, accountId: null
         });
         generateClassesForStudentMonth(newStu, state.settings.currentMonth);
-        showToast(`Aluno cadastrado (${accessCode}) com aulas do mês geradas!`);
+        showToast(`Aluno cadastrado! Login: ${accessCode}`);
       }
 
       saveState();
@@ -1343,7 +1382,7 @@
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <h1 class="text-2xl font-bold text-zinc-900">Professores e Acessos</h1>
-              <p class="text-sm text-zinc-500">Cada professor entra com seu próprio código para ver os alunos e datas agendadas.</p>
+              <p class="text-sm text-zinc-500">Cada professor entra com o login e senha definidos por você.</p>
             </div>
             <button onclick="openTeacherModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 text-brand-400 text-sm font-semibold shadow-sm border border-brand-500/30">
               <i data-lucide="user-plus" class="w-4 h-4"></i>
@@ -1363,7 +1402,7 @@
                     </div>
                     <h3 class="text-base font-bold text-zinc-900">${t.name}</h3>
                     <div class="mt-2 inline-flex items-center gap-1.5 text-xs text-brand-800 bg-brand-50 border border-brand-200 px-2.5 py-1 rounded-lg font-mono font-semibold">
-                      <span>Código: ${t.accessCode}</span><span>|</span><span class="font-sans">PIN: ${t.password}</span>
+                      <span>Login: ${t.accessCode}</span><span>|</span><span class="font-sans">Senha: ${t.password}</span>
                     </div>
                   </div>
                   <div class="flex items-center justify-end gap-2 mt-4 pt-3 border-t border-zinc-100">
@@ -1390,7 +1429,7 @@
 
     function openTeacherModal(userId = null) {
       const u = userId ? state.users.find(x => x.id === userId) : null;
-      const defaultCode = u ? u.accessCode : generateNextAccessCode('PROF-');
+      const defaultCode = u ? u.accessCode : '';
       openModal(`
         <div class="p-6">
           <div class="flex items-center justify-between pb-3 border-b border-zinc-100 mb-4">
@@ -1400,15 +1439,15 @@
           <form onsubmit="saveTeacherForm(event, '${userId || ''}')" class="space-y-4">
             <div>
               <label class="block text-xs font-semibold text-zinc-700 mb-1">Nome do Professor (como aparece nos alunos)</label>
-              <input id="pt-name" type="text" required value="${u ? u.teacherName : ''}" placeholder="Ex: Prof. Lucas Silva" class="w-full px-3 py-2 rounded-xl border border-zinc-300 text-sm" />
+              <input id="pt-name" type="text" required value="${u ? u.teacherName : ''}" oninput="onNameInputSuggestLogin(this.value, 'pt-code')" placeholder="Ex: Prof. Lucas Silva" class="w-full px-3 py-2 rounded-xl border border-zinc-300 text-sm" />
             </div>
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <label class="block text-xs font-semibold text-zinc-700 mb-1">Código de Acesso</label>
-                <input id="pt-code" type="text" required value="${defaultCode}" class="w-full px-3 py-2 rounded-xl border border-zinc-300 text-sm font-mono uppercase" />
+                <label class="block text-xs font-semibold text-zinc-700 mb-1">Login (Usuário)</label>
+                <input id="pt-code" type="text" required value="${defaultCode}" oninput="this.dataset.manual=1" placeholder="Ex: LUCASSIL" class="w-full px-3 py-2 rounded-xl border border-zinc-300 text-sm font-mono uppercase" />
               </div>
               <div>
-                <label class="block text-xs font-semibold text-zinc-700 mb-1">PIN / Senha</label>
+                <label class="block text-xs font-semibold text-zinc-700 mb-1">Senha</label>
                 <input id="pt-pass" type="text" required minlength="4" value="${u ? u.password : '1234'}" class="w-full px-3 py-2 rounded-xl border border-zinc-300 text-sm" />
               </div>
             </div>
@@ -2798,7 +2837,7 @@
             <div class="bg-gradient-to-r from-zinc-950 via-zinc-900 to-zinc-800 rounded-2xl p-6 text-white shadow-md border border-brand-500/30">
               <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div>
-                  <span class="text-xs font-semibold uppercase tracking-wider text-brand-400">Olá, ${stu.name.split(' ')[0]}! (Código: ${stu.accessCode})</span>
+                  <span class="text-xs font-semibold uppercase tracking-wider text-brand-400">Olá, ${stu.name.split(' ')[0]}! (${stu.accessCode})</span>
                   <h1 class="text-2xl font-bold mt-1">Seu resumo de ${formatMonthLabel(state.settings.currentMonth)}</h1>
                   <p class="text-sm text-zinc-300 mt-1">Curso de <strong class="text-brand-300">${stu.instrument}</strong> com ${stu.teacher} (${stu.daysPerWeek}x/sem • ${stu.classesPerMonth} aulas/mês)</p>
                 </div>
