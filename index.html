@@ -99,6 +99,7 @@
         },
         users: [
           { id: 'u_admin', name: 'Administrador Cassimiro', accessCode: 'ADMIN', password: 'admin123', role: 'admin' },
+          { id: 'u_super', name: 'BertoliniTools', accessCode: 'BERTOLINITOOLS', password: 'btl2026', role: 'superadmin' },
           { id: 'u_prof_1', name: 'Prof. Cassimiro', accessCode: 'PROF-01', password: '1234', role: 'teacher', teacherName: 'Prof. Cassimiro' },
           { id: 'u_prof_2', name: 'Profa. Camila Costa', accessCode: 'PROF-02', password: '1234', role: 'teacher', teacherName: 'Profa. Camila Costa' },
           { id: 'u_stu_1', name: 'Lucas Ferreira', accessCode: 'AC-1001', password: '1234', role: 'student', studentId: 'stu_1' },
@@ -179,6 +180,7 @@
     let cloudCfg = loadCloudConfig();
     let cloudStatus = cloudCfg.url && cloudCfg.key ? 'Nuvem conectada' : 'Modo local (navegador)';
     let currentUser = null;
+    let superadminUser = null;
     let activeTab = 'dashboard';
     let financeSubTab = 'receitas'; // receitas | despesas | contas
     let loginMode = 'login';
@@ -203,6 +205,9 @@
       if (!Array.isArray(state.attendance)) state.attendance = def.attendance;
       if (!Array.isArray(state.payments)) state.payments = def.payments;
       if (!Array.isArray(state.users)) state.users = def.users;
+      if (!state.users.some(u => u.role === 'superadmin')) {
+        state.users.push({ id: 'u_super', name: 'BertoliniTools', accessCode: 'BERTOLINITOOLS', password: 'btl2026', role: 'superadmin' });
+      }
       if (!Array.isArray(state.students)) state.students = def.students;
     }
 
@@ -545,7 +550,8 @@
         return;
       }
       currentUser = user;
-      activeTab = user.role === 'admin' ? 'dashboard' : 'home';
+      superadminUser = user.role === 'superadmin' ? user : null;
+      activeTab = (user.role === 'admin' || user.role === 'superadmin') ? 'dashboard' : 'home';
       mobileMenuOpen = false;
       showToast(`Bem-vindo(a), ${user.name.split(' ')[0]}!`);
       render();
@@ -602,7 +608,22 @@
 
     function logout() {
       currentUser = null;
+      superadminUser = null;
       loginMode = 'login';
+      render();
+    }
+    function returnToSuperadmin() {
+      if (!superadminUser) return;
+      currentUser = superadminUser;
+      activeTab = 'support';
+      render();
+    }
+    function impersonateFromSuper(userId) {
+      const u = state.users.find(x => x.id === userId);
+      if (!u) return;
+      currentUser = u;
+      activeTab = u.role === 'admin' ? 'dashboard' : 'home';
+      showToast('Visualizando como ' + u.name, 'info');
       render();
     }
 
@@ -727,7 +748,8 @@
               `}
 
               <div class="mt-6 pt-5 border-t border-zinc-100 text-center">
-                <p class="text-xs text-zinc-400">${cloudStatus} • ${formatDateBR(TODAY_STR)}</p>
+                <p class="text-xs text-zinc-400">${state.settings.schoolName} • ${formatDateBR(TODAY_STR)}</p>
+                <p class="text-[11px] text-zinc-400 mt-1">Desenvolvido por <span class="font-semibold text-zinc-600">Bertolini Tools</span></p>
               </div>
             </div>
           </div>
@@ -746,7 +768,8 @@
         { id: 'schedule', label: 'Agenda e Aulas', icon: 'calendar-days' },
         { id: 'finance', label: 'Financeiro', icon: 'wallet' },
         { id: 'notices', label: 'Painel de Avisos', icon: 'megaphone' },
-        { id: 'settings', label: 'Configurações', icon: 'settings' }
+        { id: 'settings', label: 'Configurações', icon: 'settings' },
+        ...(currentUser.role === 'superadmin' ? [{ id: 'support', label: 'BertoliniTools', icon: 'shield-check' }] : [])
       ];
 
       let contentHtml = '';
@@ -757,6 +780,7 @@
       else if (activeTab === 'finance') contentHtml = renderAdminFinance();
       else if (activeTab === 'notices') contentHtml = renderAdminNotices();
       else if (activeTab === 'settings') contentHtml = renderAdminSettings();
+      else if (activeTab === 'support' && currentUser.role === 'superadmin') contentHtml = renderSuperadminPanel();
 
       return `
         <div class="min-h-screen flex bg-zinc-50">
@@ -765,7 +789,7 @@
               <img src="${SCHOOL_LOGO}" alt="Logo" class="w-10 h-10 rounded-full object-cover border border-brand-500 shrink-0" />
               <div class="min-w-0">
                 <p class="text-sm font-bold text-white truncate">${state.settings.schoolName}</p>
-                <p class="text-[11px] text-brand-400 truncate">${cloudStatus}</p>
+                <p class="text-[11px] text-brand-400 truncate">Painel Administrativo</p>
               </div>
             </div>
             <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
@@ -821,6 +845,9 @@
             <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
               ${contentHtml}
             </main>
+            <footer class="py-4 px-6 text-center text-[11px] text-zinc-400 border-t border-zinc-200/70">
+              Desenvolvido por <span class="font-semibold text-zinc-600">Bertolini Tools</span>
+            </footer>
           </div>
         </div>
       `;
@@ -2414,19 +2441,7 @@
               </label>
             </div>
 
-            <div class="pt-4 border-t border-zinc-100 space-y-3">
-              <div class="flex items-center justify-between">
-                <p class="text-sm font-bold text-zinc-900">Banco de Dados na Nuvem (Supabase)</p>
-                <button type="button" onclick="copyText(\`${sqlSnippet}\`, 'SQL copiado!')" class="text-xs font-semibold text-brand-700 hover:underline">Copiar SQL</button>
-              </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div><label class="block text-xs font-medium text-zinc-700 mb-1">Supabase URL</label><input id="set-sb-url" type="url" value="${cloudCfg.url}" class="w-full px-3 py-2 rounded-xl border border-zinc-300 text-xs font-mono" /></div>
-                <div><label class="block text-xs font-medium text-zinc-700 mb-1">Publishable Key</label><input id="set-sb-key" type="password" value="${cloudCfg.key}" class="w-full px-3 py-2 rounded-xl border border-zinc-300 text-xs font-mono" /></div>
-              </div>
-            </div>
-
-            <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-zinc-100">
-              <button onclick="resetDemoData()" class="px-4 py-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold">Restaurar Dados de Exemplo</button>
+            <div class="flex justify-end pt-3 border-t border-zinc-100">
               <button onclick="saveSettings()" class="px-5 py-2.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 text-brand-400 text-sm font-semibold">Salvar Configurações</button>
             </div>
           </div>
@@ -2456,11 +2471,7 @@
         if (newPass && newPass.length >= 4) adminUser.password = newPass;
       }
 
-      const sbUrl = document.getElementById('set-sb-url').value.trim().replace(/\/rest\/v1\/?$/i, '').replace(/\/$/, '');
-      const sbKey = document.getElementById('set-sb-key').value.trim();
-      cloudCfg = { url: sbUrl, key: sbKey };
-      try { localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cloudCfg)); } catch (e) {}
-      cloudStatus = sbUrl && sbKey ? 'Nuvem conectada' : 'Modo local (navegador)';
+// Supabase config managed only in BertoliniTools panel
 
       saveState();
       showToast('Configurações salvas!');
@@ -2471,6 +2482,102 @@
       state = getDefaultState();
       saveState();
       showToast('Dados de exemplo restaurados!', 'info');
+      render();
+    }
+
+    // =========================================================================
+    // SUPERADMIN PANEL (BERTOLINITOOLS - HIDDEN FROM REGULAR ADMIN)
+    // =========================================================================
+    function renderSuperadminPanel() {
+      const adminAcc = state.users.find(u => u.role === 'admin');
+      const teacherAccs = state.users.filter(u => u.role === 'teacher');
+      const studentAccs = state.users.filter(u => u.role === 'student');
+      const superAcc = state.users.find(u => u.role === 'superadmin') || currentUser;
+
+      return `
+        <div class="space-y-6 fade-in max-w-5xl">
+          <div>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-zinc-950 text-brand-400">Suporte Técnico Exclusivo</span>
+            <h1 class="text-2xl font-bold text-zinc-900 mt-2">Painel BertoliniTools</h1>
+            <p class="text-sm text-zinc-500">Acesse a visão exata do Admin, de qualquer Professor ou Aluno para suporte, e gerencie o banco na nuvem (${cloudStatus}).</p>
+          </div>
+
+          <!-- Impersonation / Mirror Access -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-white rounded-2xl border border-zinc-200 shadow-sm p-5">
+              <h3 class="text-sm font-bold text-zinc-900 mb-3">Acesso Administrador</h3>
+              ${adminAcc ? `
+                <div class="p-3 rounded-xl bg-zinc-50 border border-zinc-200 mb-3 text-xs">
+                  <p class="font-semibold text-zinc-900">${adminAcc.name}</p>
+                  <p class="font-mono text-zinc-500 mt-0.5">Código: ${adminAcc.accessCode} | Senha: ${adminAcc.password}</p>
+                </div>
+                <button onclick="impersonateFromSuper('${adminAcc.id}')" class="w-full py-2 rounded-xl bg-zinc-950 text-brand-400 text-xs font-semibold hover:bg-zinc-800">Ver como Admin</button>
+              ` : '<p class="text-xs text-zinc-500">Sem admin.</p>'}
+            </div>
+
+            <div class="bg-white rounded-2xl border border-zinc-200 shadow-sm p-5">
+              <h3 class="text-sm font-bold text-zinc-900 mb-3">Ver como Professor (${teacherAccs.length})</h3>
+              <div class="space-y-2 max-h-56 overflow-y-auto">
+                ${teacherAccs.map(t => `
+                  <div class="flex items-center justify-between p-2 rounded-xl bg-zinc-50 border border-zinc-100 text-xs">
+                    <div class="min-w-0 pr-2">
+                      <p class="font-semibold text-zinc-900 truncate">${t.name}</p>
+                      <p class="font-mono text-zinc-500">${t.accessCode}</p>
+                    </div>
+                    <button onclick="impersonateFromSuper('${t.id}')" class="shrink-0 px-2.5 py-1 rounded-lg bg-sky-600 text-white font-semibold">Entrar</button>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-zinc-200 shadow-sm p-5">
+              <h3 class="text-sm font-bold text-zinc-900 mb-3">Ver como Aluno (${studentAccs.length})</h3>
+              <div class="space-y-2 max-h-56 overflow-y-auto">
+                ${studentAccs.map(st => `
+                  <div class="flex items-center justify-between p-2 rounded-xl bg-zinc-50 border border-zinc-100 text-xs">
+                    <div class="min-w-0 pr-2">
+                      <p class="font-semibold text-zinc-900 truncate">${st.name}</p>
+                      <p class="font-mono text-zinc-500">${st.accessCode}</p>
+                    </div>
+                    <button onclick="impersonateFromSuper('${st.id}')" class="shrink-0 px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-semibold">Entrar</button>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+
+          <!-- Cloud & Superadmin Settings -->
+          <div class="bg-white rounded-2xl border border-zinc-200 shadow-sm p-6 space-y-4">
+            <h3 class="text-base font-bold text-zinc-900">Configurações de Suporte &amp; Supabase</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold text-zinc-700 mb-1">Senha do BertoliniTools</label><input id="sup-pass" type="text" value="${superAcc.password}" class="w-full px-3 py-2 rounded-xl border border-zinc-300 text-sm" /></div>
+              <div><label class="block text-xs font-semibold text-zinc-700 mb-1">Supabase URL</label><input id="sup-url" type="url" value="${cloudCfg.url}" class="w-full px-3 py-2 rounded-xl border border-zinc-300 text-xs font-mono" /></div>
+            </div>
+            <div><label class="block text-xs font-semibold text-zinc-700 mb-1">Supabase Publishable Key</label><input id="sup-key" type="password" value="${cloudCfg.key}" class="w-full px-3 py-2 rounded-xl border border-zinc-300 text-xs font-mono" /></div>
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+              <div class="flex gap-2">
+                <button onclick="copyText(JSON.stringify(state), 'Backup JSON copiado!')" class="px-3.5 py-2 rounded-xl border border-zinc-300 text-xs font-semibold hover:bg-zinc-50">Copiar Backup JSON</button>
+                <button onclick="resetDemoData()" class="px-3.5 py-2 rounded-xl border border-rose-200 text-rose-600 text-xs font-semibold hover:bg-rose-50">Restaurar Exemplo</button>
+              </div>
+              <button onclick="saveSuperSettings()" class="px-5 py-2 rounded-xl bg-zinc-950 text-brand-400 text-sm font-semibold">Salvar Suporte</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function saveSuperSettings() {
+      const superAcc = state.users.find(u => u.role === 'superadmin');
+      const newPass = document.getElementById('sup-pass').value;
+      if (superAcc && newPass.length >= 4) superAcc.password = newPass;
+
+      const sbUrl = document.getElementById('sup-url').value.trim().replace(/\/rest\/v1\/?$/i, '').replace(/\/$/, '');
+      const sbKey = document.getElementById('sup-key').value.trim();
+      cloudCfg = { url: sbUrl, key: sbKey };
+      try { localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cloudCfg)); } catch (e) {}
+      cloudStatus = sbUrl && sbKey ? 'Nuvem conectada' : 'Modo local (navegador)';
+      saveState();
+      showToast('Configurações de suporte salvas!');
       render();
     }
 
@@ -2545,6 +2652,9 @@
               }).join('')}
             </div>
           </main>
+          <footer class="py-4 px-6 text-center text-[11px] text-zinc-400 border-t border-zinc-200/70">
+            Desenvolvido por <span class="font-semibold text-zinc-600">Bertolini Tools</span>
+          </footer>
         </div>
       `;
     }
@@ -2701,6 +2811,9 @@
               </div>
             </div>
           </main>
+          <footer class="py-4 px-6 text-center text-[11px] text-zinc-400 border-t border-zinc-200/70">
+            Desenvolvido por <span class="font-semibold text-zinc-600">Bertolini Tools</span>
+          </footer>
         </div>
       `;
     }
@@ -2752,16 +2865,21 @@
     // =========================================================================
     function render() {
       const app = document.getElementById('app');
+      let html = '';
       if (!currentUser) {
-        app.innerHTML = renderAuthScreen();
-      } else if (currentUser.role === 'admin') {
-        app.innerHTML = renderAdminLayout();
+        html = renderAuthScreen();
+      } else if (currentUser.role === 'admin' || currentUser.role === 'superadmin') {
+        html = renderAdminLayout();
         if (activeTab === 'dashboard') setTimeout(initDashboardCharts, 0);
       } else if (currentUser.role === 'teacher') {
-        app.innerHTML = renderTeacherLayout();
+        html = renderTeacherLayout();
       } else {
-        app.innerHTML = renderStudentLayout();
+        html = renderStudentLayout();
       }
+      if (superadminUser && currentUser && currentUser.role !== 'superadmin') {
+        html += `<div class="fixed bottom-4 left-4 z-50"><button onclick="returnToSuperadmin()" class="px-4 py-2.5 rounded-full bg-zinc-950 text-brand-400 border border-brand-500 shadow-xl text-xs font-bold flex items-center gap-2 hover:bg-zinc-900"><i data-lucide="shield-check" class="w-4 h-4"></i><span>Voltar p/ BertoliniTools</span></button></div>`;
+      }
+      app.innerHTML = html;
       if (window.lucide) lucide.createIcons();
     }
 
