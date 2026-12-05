@@ -2441,12 +2441,110 @@
               </label>
             </div>
 
+            <div class="p-4 rounded-xl bg-brand-50/70 border border-brand-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <p class="text-sm font-bold text-zinc-900">Backup de Segurança (Excel)</p>
+                <p class="text-xs text-zinc-600">Baixe uma planilha com todos os alunos, mensalidades, despesas, contas, aulas e avisos.</p>
+              </div>
+              <button type="button" onclick="exportExcelBackup()" class="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                <span>Baixar Backup (Excel)</span>
+              </button>
+            </div>
+
             <div class="flex justify-end pt-3 border-t border-zinc-100">
               <button onclick="saveSettings()" class="px-5 py-2.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 text-brand-400 text-sm font-semibold">Salvar Configurações</button>
             </div>
           </div>
         </div>
       `;
+    }
+
+    function escXml(v) {
+      return String(v == null ? '' : v)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function buildXmlSheet(name, headers, rows) {
+      const headXml = '<Row>' + headers.map(h => `<Cell><Data ss:Type="String">${escXml(h)}</Data></Cell>`).join('') + '</Row>';
+      const bodyXml = rows.map(r => '<Row>' + r.map(c => {
+        const isNum = typeof c === 'number' && !isNaN(c);
+        return `<Cell><Data ss:Type="${isNum ? 'Number' : 'String'}">${escXml(c)}</Data></Cell>`;
+      }).join('') + '</Row>').join('');
+      return `<Worksheet ss:Name="${escXml(name.slice(0, 31))}"><Table>${headXml}${bodyXml}</Table></Worksheet>`;
+    }
+
+    function exportExcelBackup() {
+      const stuMap = {};
+      state.students.forEach(st => { stuMap[st.id] = st.name; });
+
+      const sAlunos = buildXmlSheet('Alunos',
+        ['Nome', 'Codigo', 'Telefone', 'Instrumento', 'Professor', 'Sala', 'Dias', 'Horario', 'Aulas/Mes', 'Mensalidade', 'Dia Venc.', 'Status'],
+        state.students.map(st => [
+          st.name, st.accessCode, st.phone, st.instrument, st.teacher, st.room || '',
+          (st.weekdays || []).map(getWeekdayShort).join(', '), st.classTime, st.classesPerMonth,
+          Number(st.monthlyFee || 0), Number(st.dueDay || 10), st.status
+        ])
+      );
+
+      const sMensalidades = buildXmlSheet('Mensalidades',
+        ['Aluno', 'Mes', 'Valor', 'Vencimento', 'Status', 'Data Pagamento', 'Forma', 'Conta'],
+        state.payments.map(p => [
+          stuMap[p.studentId] || '', p.month, Number(p.amount || 0), formatDateBR(p.dueDate),
+          p.status, p.paidAt ? formatDateBR(p.paidAt) : '', p.method || '', p.accountId ? getAccountName(p.accountId) : ''
+        ])
+      );
+
+      const sDespesas = buildXmlSheet('Despesas',
+        ['Descricao', 'Categoria', 'Mes', 'Valor', 'Vencimento', 'Fixa Mensal', 'Status', 'Data Pagamento', 'Conta'],
+        state.expenses.map(e => [
+          e.title, e.category, e.month, Number(e.amount || 0), formatDateBR(e.dueDate),
+          e.isFixed ? 'Sim' : 'Nao', e.status, e.paidAt ? formatDateBR(e.paidAt) : '', e.accountId ? getAccountName(e.accountId) : ''
+        ])
+      );
+
+      const sContas = buildXmlSheet('Contas e Saldos',
+        ['Conta', 'Tipo', 'Saldo Atual'],
+        state.accounts.map(a => [a.name, a.type, Number(a.balance || 0)])
+      );
+
+      const sAulas = buildXmlSheet('Aulas e Frequencia',
+        ['Data', 'Horario', 'Aluno', 'Status', 'Observacao'],
+        state.attendance.map(a => [
+          formatDateBR(a.date), a.time, stuMap[a.studentId] || '', a.status, a.note || ''
+        ])
+      );
+
+      const sAvisos = buildXmlSheet('Avisos',
+        ['Data', 'Destinatario', 'Titulo', 'Mensagem'],
+        state.notices.map(n => [
+          formatDateBR(n.createdAt), n.target === 'all' ? 'Todos' : (stuMap[n.target] || 'Aluno'), n.title, n.message
+        ])
+      );
+
+      const xml = '<?xml version="1.0" encoding="UTF-8"?>' +
+        '<?mso-application progid="Excel.Sheet"?>' +
+        '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">' +
+        sAlunos + sMensalidades + sDespesas + sContas + sAulas + sAvisos +
+        '</Workbook>';
+
+      try {
+        const blob = new Blob([xml], { type: 'application/vnd.ms-excel;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Backup_Cassimiro_Music_${TODAY_STR}.xls`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Planilha de backup baixada com sucesso!');
+      } catch (err) {
+        showToast('Erro ao gerar planilha.', 'error');
+      }
     }
 
     function saveSettings() {
