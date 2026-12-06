@@ -268,22 +268,31 @@
     }
 
     async function syncToSupabase() {
-      if (!cloudCfg.url || !cloudCfg.key || !cloudCfg.url.startsWith('https://')) return;
+      if (!cloudCfg.url || !cloudCfg.key || !cloudCfg.url.startsWith('https://')) return true;
       try {
         const headers = {
           'apikey': cloudCfg.key,
           'Content-Type': 'application/json',
-          'Prefer': 'resolution=merge-duplicates'
+          'Prefer': 'resolution=merge-duplicates,return=minimal'
         };
         if (!cloudCfg.key.startsWith('sb_')) headers['Authorization'] = `Bearer ${cloudCfg.key}`;
-        const res = await fetch(`${cloudCfg.url}/rest/v1/school_data`, {
+        const res = await fetch(`${cloudCfg.url}/rest/v1/school_data?on_conflict=id`, {
           method: 'POST',
           headers,
           body: JSON.stringify({ id: 'main', payload: state, updated_at: new Date().toISOString() })
         });
-        if (res.ok) cloudStatus = 'Sincronizado com a nuvem';
+        if (res.ok) {
+          cloudStatus = 'Sincronizado com a nuvem';
+          return true;
+        } else {
+          cloudStatus = `Erro nuvem (${res.status})`;
+          showToast(`Aviso: erro ao gravar no Supabase (HTTP ${res.status}).`, 'error');
+          return false;
+        }
       } catch (e) {
         cloudStatus = 'Falha ao sincronizar';
+        showToast('Aviso: sem conexão com o Supabase ao salvar.', 'error');
+        return false;
       }
     }
 
@@ -2697,21 +2706,29 @@
       render();
     }
 
-    function saveSuperSettings() {
+    async function saveSuperSettings() {
       const superAcc = state.users.find(u => u.role === 'superadmin');
-      const newPass = document.getElementById('sup-pass').value;
-      if (superAcc && newPass.length >= 4) superAcc.password = newPass;
+      const newPass = document.getElementById('sup-pass').value.trim();
+      if (newPass.length < 4) {
+        showToast('A senha do BertoliniTools precisa ter no mínimo 4 caracteres.', 'error');
+        return;
+      }
       const adminAcc = state.users.find(u => u.role === 'admin');
-      const newAdminPass = document.getElementById('sup-admin-pass').value;
-      if (adminAcc && newAdminPass.length >= 4) adminAcc.password = newAdminPass;
+      const newAdminPass = document.getElementById('sup-admin-pass').value.trim();
+      if (newAdminPass.length < 4) {
+        showToast('A senha do ADMIN precisa ter no mínimo 4 caracteres.', 'error');
+        return;
+      }
+      if (superAcc) superAcc.password = newPass;
+      if (adminAcc) adminAcc.password = newAdminPass;
 
       const sbUrl = document.getElementById('sup-url').value.trim().replace(/\/rest\/v1\/?$/i, '').replace(/\/$/, '');
       const sbKey = document.getElementById('sup-key').value.trim();
       cloudCfg = { url: sbUrl, key: sbKey };
       try { localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cloudCfg)); } catch (e) {}
-      cloudStatus = sbUrl && sbKey ? 'Nuvem conectada' : 'Modo local (navegador)';
-      saveState();
-      showToast('Configurações de suporte salvas!');
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      const ok = await syncToSupabase();
+      if (ok) showToast('Senhas e configurações salvas na nuvem!');
       render();
     }
 
