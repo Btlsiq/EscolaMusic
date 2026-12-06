@@ -13,6 +13,7 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -245,16 +246,24 @@
       }
     }
 
+    let sbClient = null;
+    function getSbClient() {
+      if (!cloudCfg.url || !cloudCfg.key || !cloudCfg.url.startsWith('https://')) return null;
+      if (typeof window.supabase === 'undefined' || !window.supabase.createClient) return null;
+      if (!sbClient) {
+        sbClient = window.supabase.createClient(cloudCfg.url, cloudCfg.key);
+      }
+      return sbClient;
+    }
+
     async function loadFromSupabase() {
-      if (!cloudCfg.url || !cloudCfg.key || !cloudCfg.url.startsWith('https://')) return false;
+      const db = getSbClient();
+      if (!db) return false;
       try {
-        const headers = { 'apikey': cloudCfg.key };
-        if (!cloudCfg.key.startsWith('sb_')) headers['Authorization'] = `Bearer ${cloudCfg.key}`;
-        const res = await fetch(`${cloudCfg.url}/rest/v1/school_data?id=eq.main&select=payload`, { headers });
-        if (!res.ok) return false;
-        const rows = await res.json();
-        if (Array.isArray(rows) && rows.length > 0 && rows[0].payload) {
-          state = rows[0].payload;
+        const { data, error } = await db.from('school_data').select('payload').eq('id', 'main').maybeSingle();
+        if (error) return false;
+        if (data && data.payload) {
+          state = data.payload;
           ensureStateDefaults();
           try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
           cloudStatus = 'Sincronizado com a nuvem';
@@ -268,25 +277,19 @@
     }
 
     async function syncToSupabase() {
-      if (!cloudCfg.url || !cloudCfg.key || !cloudCfg.url.startsWith('https://')) return true;
+      const db = getSbClient();
+      if (!db) return true;
       try {
-        const headers = {
-          'apikey': cloudCfg.key,
-          'Content-Type': 'application/json',
-          'Prefer': 'resolution=merge-duplicates,return=minimal'
-        };
-        if (!cloudCfg.key.startsWith('sb_')) headers['Authorization'] = `Bearer ${cloudCfg.key}`;
-        const res = await fetch(`${cloudCfg.url}/rest/v1/school_data?on_conflict=id`, {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({ id: 'main', payload: state, updated_at: new Date().toISOString() })
-        });
-        if (res.ok) {
+        const { error } = await db.from('school_data').upsert(
+          { id: 'main', payload: state, updated_at: new Date().toISOString() },
+          { onConflict: 'id' }
+        );
+        if (!error) {
           cloudStatus = 'Sincronizado com a nuvem';
           return true;
         } else {
-          cloudStatus = `Erro nuvem (${res.status})`;
-          showToast(`Aviso: erro ao gravar no Supabase (HTTP ${res.status}).`, 'error');
+          cloudStatus = 'Erro na nuvem';
+          showToast(`Erro ao gravar no Supabase: ${error.message || error.code}`, 'error');
           return false;
         }
       } catch (e) {
@@ -2725,6 +2728,7 @@
       const sbUrl = document.getElementById('sup-url').value.trim().replace(/\/rest\/v1\/?$/i, '').replace(/\/$/, '');
       const sbKey = document.getElementById('sup-key').value.trim();
       cloudCfg = { url: sbUrl, key: sbKey };
+      sbClient = null;
       try { localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cloudCfg)); } catch (e) {}
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
       const ok = await syncToSupabase();
