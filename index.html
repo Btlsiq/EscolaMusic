@@ -75,7 +75,11 @@
 
     const STORAGE_KEY = 'cassimiro_music_school_v4';
     const CLOUD_CFG_KEY = 'cassimiro_supabase_cfg_v1';
-    const TODAY_STR = '2026-12-05';
+    function getTodayStr() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
+    const TODAY_STR = getTodayStr();
 
     const WEEKDAYS = [
       { id: 1, short: 'Seg', full: 'Segunda-feira' },
@@ -459,11 +463,13 @@
     }
 
     function getWeekdayShort(id) {
+      if (id === 0) return 'Dom';
       const found = WEEKDAYS.find(w => w.id === id);
       return found ? found.short : '';
     }
 
     function getWeekdayFull(id) {
+      if (id === 0) return 'Domingo';
       const found = WEEKDAYS.find(w => w.id === id);
       return found ? found.full : '';
     }
@@ -893,7 +899,8 @@
       const totalAccountsBalance = state.accounts.reduce((s, a) => s + Number(a.balance || 0), 0);
       const activeStudents = state.students.filter(s => s.status === 'Ativo');
       const todayJsDay = new Date(TODAY_STR + 'T12:00:00').getDay();
-      const todaysStudents = activeStudents.filter(s => (s.weekdays || []).includes(todayJsDay));
+      const todaysAttIds = new Set(state.attendance.filter(a => a.date === TODAY_STR).map(a => a.studentId));
+      const todaysStudents = activeStudents.filter(s => (s.weekdays || []).includes(todayJsDay) || todaysAttIds.has(s.id));
       const overduePayments = monthPayments.filter(p => p.status === 'Atrasado' || p.status === 'Pendente');
 
       return `
@@ -2606,6 +2613,34 @@
       render();
     }
 
+    function confirmClearDemoToEmpty() {
+      openModal(`
+        <div class="p-6 text-center">
+          <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4"><i data-lucide="alert-triangle" class="w-6 h-6"></i></div>
+          <h3 class="text-lg font-bold text-zinc-900 mb-1">Zerar dados de exemplo?</h3>
+          <p class="text-sm text-zinc-500 mb-6">Isso apaga todos os alunos, mensalidades, despesas, aulas e avisos de teste para começar com a escola limpa, mantendo suas senhas do Admin e BertoliniTools.</p>
+          <div class="flex justify-center gap-3">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-zinc-300 text-sm">Cancelar</button>
+            <button onclick="clearDemoToEmpty()" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-semibold">Sim, Zerar Tudo</button>
+          </div>
+        </div>
+      `, 'max-w-md');
+    }
+
+    function clearDemoToEmpty() {
+      state.students = [];
+      state.payments = [];
+      state.expenses = [];
+      state.attendance = [];
+      state.notices = [];
+      state.users = state.users.filter(u => u.role === 'admin' || u.role === 'superadmin');
+      state.accounts.forEach(a => { a.balance = 0; });
+      saveState();
+      closeModal();
+      showToast('Sistema zerado! Pronto para cadastrar os alunos reais.');
+      render();
+    }
+
     function resetDemoData() {
       state = getDefaultState();
       saveState();
@@ -2687,6 +2722,7 @@
               <div class="flex flex-wrap gap-2">
                 <button onclick="resetAllUserPasswords()" class="px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-xs font-semibold hover:bg-amber-100">Gerar Novas Senhas (Alunos/Profs)</button>
                 <button onclick="copyText(JSON.stringify(state), 'Backup JSON copiado!')" class="px-3.5 py-2 rounded-xl border border-zinc-300 text-xs font-semibold hover:bg-zinc-50">Copiar Backup JSON</button>
+                <button onclick="confirmClearDemoToEmpty()" class="px-3.5 py-2 rounded-xl border border-rose-300 bg-rose-50 text-rose-700 text-xs font-semibold hover:bg-rose-100">Zerar Dados (Começar do Zero)</button>
                 <button onclick="resetDemoData()" class="px-3.5 py-2 rounded-xl border border-rose-200 text-rose-600 text-xs font-semibold hover:bg-rose-50">Restaurar Exemplo</button>
               </div>
               <button onclick="saveSuperSettings()" class="px-5 py-2 rounded-xl bg-zinc-950 text-brand-400 text-sm font-semibold">Salvar Tudo</button>
