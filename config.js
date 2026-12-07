@@ -1,5 +1,5 @@
-// Use a URL e a chave publishable de Settings > API no projeto Supabase.
+// Configuração pública do portal Cassimiro Music.
 window.CASSIMIRO_CONFIG = {
-  url: '',
-  key: ''
+  url: 'https://ujqvwvjdpjalykvhtvxc.supabase.co',
+  key: 'sb_publishable_cBmrxdJKUhsHIYbieeBYCg_KUuGZ2CL'
 };
