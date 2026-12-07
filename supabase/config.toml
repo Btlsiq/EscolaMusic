@@ -1,0 +1,2 @@
+[functions.gerenciar-acesso]
+verify_jwt = false
