@@ -175,6 +175,7 @@
       } finally {
         setBusy(false);
         render();
+        maybeShowBackupReminder();
       }
     }
 
@@ -193,6 +194,7 @@
     function clearSession() {
       sessionEpoch++;
       currentUser = signedUser = previewOwner = null;
+      pendingBackupRestore = null;
       baseline.clear();
       state = emptyState();
       closeModal();
@@ -2340,6 +2342,15 @@
               <div><label class="block text-xs font-semibold text-zinc-600 mb-1">Salas</label><input id="set-rooms" type="text" value="${escapeHtml(state.settings.rooms.join(', '))}" class="w-full px-3.5 py-2 rounded-xl border border-zinc-300 text-sm" /></div>
             </div>
 
+            ${usingAdminAccount() ? `<div class="p-4 rounded-xl border border-brand-200 bg-brand-50/70 space-y-3">
+              <p class="text-sm font-bold text-zinc-900">Backup para restauração</p>
+              <p class="text-xs text-zinc-600">Guarda dados, configurações e códigos de acesso. Guarde o arquivo em um local privado.</p>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="downloadJsonBackup()" class="px-4 py-2 rounded-xl bg-zinc-950 text-brand-400 text-sm font-semibold">Baixar backup (.json)</button>
+                <button onclick="openBackupRestore()" class="px-4 py-2 rounded-xl border border-zinc-300 text-sm font-semibold">Restaurar em projeto vazio</button>
+              </div>
+            </div>` : ''}
+
             <div class="p-4 rounded-xl bg-brand-50/70 border border-brand-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <p class="text-sm font-bold text-zinc-900">Exportar dados (Excel)</p>
@@ -2347,7 +2358,7 @@
               </div>
               <button type="button" onclick="exportExcelBackup()" class="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition">
                 <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
-                <span>Baixar Backup (Excel)</span>
+                <span>Baixar planilha (Excel)</span>
               </button>
             </div>
 
@@ -2357,6 +2368,159 @@
           </div>
         </div>
       `;
+    }
+
+    const backupFormat = 'cassimiro-school-backup';
+    const backupReminderMemory = new Map();
+    let pendingBackupRestore = null;
+
+    function usingAdminAccount() {
+      return signedUser?.role === 'admin' && currentUser?.id === signedUser.id;
+    }
+
+    function backupWeek(date) {
+      const monday = new Date(date + 'T12:00:00Z');
+      monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+      return monday.toISOString().slice(0,10);
+    }
+
+    function backupPeriod(kind) {
+      const today = getTodayStr();
+      return kind === 'excel' ? backupWeek(today) : today;
+    }
+
+    function backupReminderKey(kind) {
+      return 'cassimiro.backup.' + signedUser.id + '.' + kind;
+    }
+
+    function reminderDue(kind) {
+      const key = backupReminderKey(kind);
+      let last = backupReminderMemory.get(key);
+      try { last ??= localStorage.getItem(key); } catch {}
+      return last !== backupPeriod(kind);
+    }
+
+    function markBackupReminder(kind) {
+      const key = backupReminderKey(kind);
+      const period = backupPeriod(kind);
+      backupReminderMemory.set(key,period);
+      try { localStorage.setItem(key,period); } catch {}
+    }
+
+    function maybeShowBackupReminder() {
+      if (!usingAdminAccount() || busy || !document.getElementById('modal-backdrop').classList.contains('hidden')) return;
+      const json = reminderDue('json');
+      const excel = reminderDue('excel');
+      if (!json && !excel) return;
+      const title = json ? 'Faça o download do backup' : 'Guarde uma cópia em Excel para conferência';
+      openModal(`
+        <div class="p-6 space-y-4" role="dialog" aria-modal="true" aria-labelledby="backup-reminder-title">
+          <h2 id="backup-reminder-title" class="text-xl font-bold text-zinc-900">${title}</h2>
+          ${json ? '<p class="text-sm text-zinc-600">Guarde a cópia de hoje em um local privado. Ela pode ser usada para restaurar os dados da escola.</p>' : ''}
+          ${json ? '<button onclick="downloadJsonBackup(); closeModal()" class="block w-full rounded-xl bg-zinc-950 px-4 py-2.5 font-semibold text-brand-400">Baixar backup (.json)</button>' : ''}
+          ${json && excel ? '<p class="text-sm text-zinc-600">Guarde também uma cópia em Excel para conferência nesta semana.</p>' : ''}
+          ${excel ? '<button onclick="exportExcelBackup(); closeModal()" class="block w-full rounded-xl border border-zinc-300 px-4 py-2.5 font-semibold text-zinc-800">Baixar planilha (Excel)</button>' : ''}
+          <button onclick="closeModal()" class="w-full rounded-xl px-4 py-2 text-sm font-semibold text-zinc-600">Agora não</button>
+        </div>`, 'max-w-md');
+      if (json) markBackupReminder('json');
+      if (excel) markBackupReminder('excel');
+    }
+
+    function createJsonBackup() {
+      const records = [...baseline].map(([key,body]) => {
+        const [kind,id] = JSON.parse(key);
+        return {kind,id,body};
+      });
+      if (!records.some(row => row.kind === 'settings')) {
+        records.unshift({kind:'settings',id:'main',body:{...state.settings}});
+      }
+      return {format:backupFormat,version:1,exportedAt:new Date().toISOString(),records};
+    }
+
+    function downloadJsonBackup() {
+      if (!usingAdminAccount() || busy) return;
+      try {
+        downloadBackupFile(JSON.stringify(createJsonBackup(), null, 2),'application/json',
+          'Cassimiro_Backup_' + getTodayStr() + '.json');
+        markBackupReminder('json');
+        showToast('Backup preparado para download.');
+      } catch {
+        showToast('Não foi possível preparar o backup.', 'error');
+      }
+    }
+
+    function downloadBackupFile(contents,type,name) {
+      const url = URL.createObjectURL(new Blob([contents],{type}));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = name;
+      document.body.appendChild(link);
+      try { link.click(); }
+      finally {
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url),30000);
+      }
+    }
+
+    function openBackupRestore() {
+      if (!usingAdminAccount() || busy) return;
+      if (baseline.size) return showToast('Para preservar seus dados, restaure em um projeto vazio.', 'error');
+      pendingBackupRestore = null;
+      openModal(`<div class="p-6 space-y-4">
+        <h2 class="text-xl font-bold">Restaurar backup</h2>
+        <p class="text-sm text-zinc-600">Selecione o arquivo JSON exportado pelo portal. A restauração só funciona em um projeto vazio.</p>
+        <input id="backup-restore-file" type="file" accept=".json,application/json" onchange="previewBackupRestore(event)" class="w-full text-sm" aria-label="Arquivo JSON">
+        <p id="backup-restore-summary" class="text-sm text-zinc-700" role="status"></p>
+        <div class="flex justify-end gap-2">
+          <button onclick="closeModal()" class="px-4 py-2 rounded-xl border">Cancelar</button>
+          <button id="backup-restore-confirm" onclick="restoreJsonBackup()" disabled class="px-4 py-2 rounded-xl bg-zinc-950 text-brand-400 disabled:opacity-40">Restaurar dados</button>
+        </div>
+      </div>`,'max-w-md');
+    }
+
+    async function previewBackupRestore(event) {
+      const field = event.target;
+      const file = field.files[0];
+      const summary = document.getElementById('backup-restore-summary');
+      const confirmButton = document.getElementById('backup-restore-confirm');
+      confirmButton.disabled = true;
+      pendingBackupRestore = null;
+      if (!file || file.size > 5000000) {
+        summary.textContent = 'Selecione um JSON de até 5 MB.';
+        return;
+      }
+      try {
+        const backup = JSON.parse(await file.text());
+        if (!field.isConnected || field.files[0] !== file || !usingAdminAccount()) return;
+        const date = new Date(backup.exportedAt);
+        if (backup.format !== backupFormat || backup.version !== 1 || !Array.isArray(backup.records) ||
+            Number.isNaN(date.getTime())) throw new Error();
+        pendingBackupRestore = backup;
+        const when = date.toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});
+        const students = backup.records.filter(row => row?.kind === 'students').length;
+        summary.textContent = `Backup de ${when}. ${students} aluno(s), ${backup.records.length} registro(s) no total.`;
+        confirmButton.disabled = false;
+      } catch {
+        if (field.isConnected && field.files[0] === file) summary.textContent = 'Arquivo de backup incompatível.';
+      }
+    }
+
+    async function restoreJsonBackup() {
+      if (!usingAdminAccount() || busy || !pendingBackupRestore || baseline.size) return;
+      const backup = pendingBackupRestore;
+      const epoch = sessionEpoch;
+      setBusy(true);
+      try {
+        const {data,error} = await db.rpc('cassimiro_restore_backup',{backup});
+        if (epoch !== sessionEpoch) return;
+        if (error) throw error;
+        readSnapshot(data);
+        pendingBackupRestore = null;
+        closeModal();
+        showToast('Dados restaurados. Confira os cadastros e defina as senhas das contas que precisarem de um novo acesso.', 'info');
+      } catch (error) {
+        showToast(error.message || 'Não foi possível restaurar.', 'error');
+      } finally { setBusy(false); render(); }
     }
 
     function escXml(v) {
@@ -2377,7 +2541,8 @@
     }
 
     function exportExcelBackup() {
-      const stuMap = {};
+      if (!usingAdminAccount() || busy) return;
+      const stuMap = Object.create(null);
       state.students.forEach(st => { stuMap[st.id] = st.name; });
 
       const sAlunos = buildXmlSheet('Alunos',
@@ -2431,16 +2596,9 @@
         '</Workbook>';
 
       try {
-        const blob = new Blob([xml], { type: 'application/vnd.ms-excel;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `Backup_Cassimiro_Music_${getTodayStr()}.xls`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-        showToast('Planilha de backup baixada com sucesso!');
+        downloadBackupFile(xml, 'application/vnd.ms-excel;charset=utf-8', 'Cassimiro_Conferencia_' + getTodayStr() + '.xls');
+        markBackupReminder('excel');
+        showToast('Planilha preparada para download.');
       } catch (err) {
         showToast('Erro ao gerar planilha.', 'error');
       }
@@ -2804,12 +2962,12 @@
         if (data.session) await loadSession();
       } catch {
         showToast('Não foi possível restaurar a sessão. Entre novamente ou verifique a conexão.', 'error');
-      } finally { setBusy(false); render(); }
+      } finally { setBusy(false); render(); maybeShowBackupReminder(); }
       document.addEventListener('visibilitychange', async () => {
         if (document.hidden || !signedUser || busy || !document.getElementById('modal-backdrop').classList.contains('hidden')) return;
         setBusy(true);
         try { await loadSession(); } catch { showToast('Não foi possível atualizar os dados.', 'error'); }
-        finally { setBusy(false); render(); }
+        finally { setBusy(false); render(); maybeShowBackupReminder(); }
       });
     });
   

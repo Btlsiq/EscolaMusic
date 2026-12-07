@@ -42,3 +42,8 @@ O GitHub Pages é adequado para o piloto com registros fictícios. O GitHub desa
 - **Em caso de erro na migração:** preserve o banco antigo e anote a mensagem exata do SQL Editor. Os scripts de migração são transacionais e interrompem a operação se encontrarem inconsistência.
 
 A versão foi verificada localmente com API simulada. A implantação precisa passar pelos testes dos passos 3 e 4 no seu Supabase.
+
+
+## Cópias dos dados pelo portal
+
+Atualizações que incluam o backup exigem aplicar também `supabase/04_backup_restauracao.sql`. O ADMIN recebe, por aparelho, um lembrete diário para baixar o JSON e um lembrete semanal para guardar o Excel. O arquivo JSON guarda os registros do aplicativo e configurações. Mantenha o arquivo em um local privado. A tela de restauração exige um projeto vazio com a estrutura e o ADMIN já configurados. As contas do Supabase Auth são administradas separadamente e as senhas dos alunos e professores podem ser redefinidas no portal restaurado. Em caso de recuperação integral das contas, use o backup do banco com o procedimento oficial do Supabase Auth.
