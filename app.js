@@ -1001,13 +1001,21 @@
       if (student) previewUser({id: 'preview:' + studentId, studentId, name: student.name, role: 'student'});
     }
 
+    function activeTeacherNames() {
+      return [...new Set(state.users
+        .filter(user => user.role === 'teacher' && !user.disabled && user.teacherName?.trim())
+        .map(user => user.teacherName))]
+        .sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    }
+
     function openStudentModal(studentId = null) {
       const stu = studentId ? state.students.find(s => s.id === studentId) : null;
       const userAcc = stu ? state.users.find(u => u.studentId === stu.id) : null;
       const selectedDays = stu ? (stu.weekdays || []) : [1];
       const defaultCode = userAcc?.accessCode || stu?.accessCode || '';
       const instrumentsList = Array.from(new Set([...state.settings.instruments, ...(stu ? [stu.instrument] : [])]));
-      const teachersList = Array.from(new Set([...state.settings.teachers, ...(stu ? [stu.teacher] : [])]));
+      const teachersList = activeTeacherNames();
+      const previousTeacherUnavailable = Boolean(stu?.teacher && !teachersList.includes(stu.teacher));
       const roomsList = Array.from(new Set([...state.settings.rooms, ...(stu && stu.room ? [stu.room] : [])]));
 
       openModal(`
@@ -1056,8 +1064,11 @@
               <div>
                 <label class="block text-xs font-semibold text-zinc-700 mb-1">Professor</label>
                 <select id="f-teacher" class="w-full px-3 py-2 rounded-xl border border-zinc-300 text-sm bg-white">
+                  <option value="">${previousTeacherUnavailable ? 'Manter vínculo anterior' : 'Selecione um professor'}</option>
                   ${teachersList.map(t => `<option value="${escapeHtml(t)}" ${stu && stu.teacher === t ? 'selected' : ''}>${escapeHtml(t)}</option>`).join('')}
                 </select>
+                ${previousTeacherUnavailable ? `<p class="mt-1 text-xs text-amber-700">Vínculo anterior: ${escapeHtml(stu.teacher)}. Este professor não está ativo na lista.</p>` :
+                  !teachersList.length ? '<p class="mt-1 text-xs text-zinc-500">Cadastre um professor na área Professores para selecioná-lo aqui.</p>' : ''}
               </div>
               <div>
                 <label class="block text-xs font-semibold text-zinc-700 mb-1">Sala</label>
@@ -1133,7 +1144,14 @@
       const accessCode = normalizeCode(document.getElementById('f-code').value);
       if (!availablePortalCode(accessCode)) return showToast('Use outro código de 3 a 30 letras, números, hífen ou sublinhado.', 'error');
       const instrument = document.getElementById('f-instrument').value;
-      const teacher = document.getElementById('f-teacher').value;
+      const teacherOptions = activeTeacherNames();
+      const selection = document.getElementById('f-teacher').value;
+      const previousTeacher = state.students.find(s => s.id === studentId)?.teacher;
+      if ((selection && !teacherOptions.includes(selection)) ||
+          (!selection && teacherOptions.length && (!previousTeacher || teacherOptions.includes(previousTeacher)))) {
+        return showToast('Selecione um professor cadastrado e ativo.', 'error');
+      }
+      const teacher = selection || previousTeacher || '';
       const room = document.getElementById('f-room').value;
       const status = document.getElementById('f-status').value;
       const classTime = document.getElementById('f-time').value;
@@ -1322,9 +1340,6 @@
 
       if (state.users.some(u => u.role === 'teacher' && u.id !== userId && u.teacherName === teacherName)) {
         return showToast('Já existe um professor com este nome.', 'error');
-      }
-      if (!state.settings.teachers.includes(teacherName)) {
-        state.settings.teachers.push(teacherName);
       }
 
       let profileId;
@@ -2338,7 +2353,6 @@
             <div class="space-y-3 pt-2 border-t border-zinc-100">
               <p class="text-sm font-bold text-zinc-900">Listas de Cadastro (separe por vírgula)</p>
               <div><label class="block text-xs font-semibold text-zinc-600 mb-1">Instrumentos</label><input id="set-instruments" type="text" value="${escapeHtml(state.settings.instruments.join(', '))}" class="w-full px-3.5 py-2 rounded-xl border border-zinc-300 text-sm" /></div>
-              <div><label class="block text-xs font-semibold text-zinc-600 mb-1">Professores</label><input id="set-teachers" type="text" value="${escapeHtml(state.settings.teachers.join(', '))}" class="w-full px-3.5 py-2 rounded-xl border border-zinc-300 text-sm" /></div>
               <div><label class="block text-xs font-semibold text-zinc-600 mb-1">Salas</label><input id="set-rooms" type="text" value="${escapeHtml(state.settings.rooms.join(', '))}" class="w-full px-3.5 py-2 rounded-xl border border-zinc-300 text-sm" /></div>
             </div>
 
@@ -2614,7 +2628,6 @@
         return arr.length > 0 ? arr : fallback;
       };
       state.settings.instruments = parseList('set-instruments', state.settings.instruments);
-      state.settings.teachers = parseList('set-teachers', state.settings.teachers);
       state.settings.rooms = parseList('set-rooms', state.settings.rooms);
 
       saveState();
