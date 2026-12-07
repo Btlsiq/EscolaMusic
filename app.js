@@ -316,42 +316,14 @@
 
 
     // =========================================================================
-    // PWA MANIFEST SETUP (Android & iPhone Home Screen Icon)
+    // COMO INSTALAR NA TELA DE INÍCIO
     // =========================================================================
-    function setupPwaManifest() {
-      try {
-        const iconUrl = document.getElementById('apple-touch-icon-link')?.href || SCHOOL_LOGO;
-        const manifest = {
-          name: state.settings.schoolName || 'Cassimiro Music & Co.',
-          short_name: 'Cassimiro',
-          start_url: '.',
-          display: 'standalone',
-          background_color: '#09090b',
-          theme_color: '#09090b',
-          icons: [
-            { src: iconUrl, sizes: '192x192', type: 'image/jpeg' },
-            { src: iconUrl, sizes: '512x512', type: 'image/jpeg' }
-          ]
-        };
-        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
-        const manifestUrl = URL.createObjectURL(blob);
-        let link = document.getElementById('pwa-manifest');
-        if (!link) {
-          link = document.createElement('link');
-          link.id = 'pwa-manifest';
-          link.rel = 'manifest';
-          document.head.appendChild(link);
-        }
-        link.href = manifestUrl;
-      } catch (e) {}
-    }
-
     function openInstallGuideModal() {
       openModal(`
         <div class="p-6">
           <div class="flex items-center justify-between pb-3 border-b border-zinc-100 mb-4">
             <div class="flex items-center gap-3">
-              <img src="${escapeHtml(SCHOOL_LOGO)}" alt="Ícone" class="w-10 h-10 rounded-xl object-cover border border-brand-500" />
+              <img src="./icons/apple-180.png" alt="Ícone" class="w-10 h-10 rounded-xl border border-brand-500" />
               <div>
                 <h3 class="text-lg font-bold text-zinc-900">Adicionar App na Tela Inicial</h3>
                 <p class="text-xs text-zinc-500">Use como aplicativo com o ícone da Cassimiro Music & Co.</p>
@@ -2959,7 +2931,6 @@
     }
 
     window.addEventListener('DOMContentLoaded', async () => {
-      setupPwaManifest();
       render();
       if (!db) return showToast('A conexão do sistema ainda precisa ser configurada.', 'error');
       db.auth.onAuthStateChange((event) => {
